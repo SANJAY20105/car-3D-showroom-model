@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VELORA | The Art of Driving - Real Road 3D Automotive Experience</title>
+  <meta name="description" content="Experience intelligent performance, sculpted design, and luxury in the all-new Velora 3D real road showroom.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;600;700;800;900&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Three.js & GSAP Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+
+  <!-- WebGL 3D Canvas Background -->
+  <div id="canvas-container">
+    <canvas id="webgl-canvas"></canvas>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loader-screen" class="loader-screen">
+    <div class="loader-content">
+      <div class="loader-brand">V E L O R A</div>
+      <div class="loader-bar-bg">
+        <div id="loader-bar" class="loader-bar"></div>
+      </div>
+      <div id="loader-text" class="loader-text">INITIALIZING REAL ROAD 3D SHOWROOM... 0%</div>
+    </div>
+  </div>
+
+  <!-- Navigation Bar (Glassmorphism) -->
+  <header class="navbar-wrapper">
+    <nav class="navbar glass-panel">
+      <div class="nav-left">
+        <a href="#" class="brand-logo">
+          <span class="brand-v">V</span>ELORA
+        </a>
+      </div>
+
+      <div class="nav-center">
+        <a href="#hero" class="nav-link active">HOME</a>
+        <a href="#design" class="nav-link">DESIGN</a>
+        <a href="#performance" class="nav-link">PERFORMANCE</a>
+        <a href="#disassembly" class="nav-link">ENGINEERING</a>
+        <a href="#interior" class="nav-link">INTERIOR</a>
+        <a href="#models" class="nav-link">MODELS</a>
+        <a href="#configurator" class="nav-link">CONFIGURATOR</a>
+      </div>
+
+      <div class="nav-right">
+        <button id="rev-engine-btn" class="btn-icon-glass btn-rev-highlight" title="Start Engine & Rev Speedometer">
+          <i class="fa-solid fa-power-off"></i>
+          <span>START ENGINE</span>
+        </button>
+        <button id="open-test-drive-btn" class="btn-primary-glass">
+          BOOK A TEST DRIVE
+        </button>
+        <button id="mobile-menu-btn" class="btn-icon-glass mobile-only">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Drawer Menu -->
+  <div id="mobile-menu" class="mobile-menu glass-panel">
+    <button id="close-mobile-menu" class="btn-close-menu"><i class="fa-solid fa-xmark"></i></button>
+    <a href="#hero" class="mobile-link">HOME</a>
+    <a href="#design" class="mobile-link">DESIGN</a>
+    <a href="#performance" class="mobile-link">PERFORMANCE</a>
+    <a href="#disassembly" class="mobile-link">ENGINEERING</a>
+    <a href="#interior" class="mobile-link">INTERIOR</a>
+    <a href="#models" class="mobile-link">MODELS</a>
+    <a href="#configurator" class="mobile-link">CONFIGURATOR</a>
+    <button class="btn-primary-glass trigger-test-drive">BOOK A TEST DRIVE</button>
+  </div>
+
+  <!-- INTERIOR COCKPIT HUD OVERLAY -->
+  <div id="cockpit-hud" class="cockpit-hud glass-panel">
+    <button id="exit-cockpit-btn" class="btn-icon-glass exit-hud-btn">
+      <i class="fa-solid fa-arrow-left"></i> EXIT INTERIOR VIEW
+    </button>
+
+    <div class="hud-center-cluster">
+      <div class="tachometer-wrapper">
+        <svg class="tachometer-svg" viewBox="0 0 200 200">
+          <circle class="tacho-bg" cx="100" cy="100" r="80"></circle>
+          <circle id="tacho-progress" class="tacho-progress" cx="100" cy="100" r="80"></circle>
+        </svg>
+        <div class="tacho-center">
+          <div id="hud-gear" class="hud-gear">N</div>
+          <div id="hud-speed" class="hud-speed">0</div>
+          <div class="hud-unit">KM/H</div>
+        </div>
+      </div>
+      <div class="hud-rpm-bar">
+        <span class="rpm-label">0</span>
+        <span class="rpm-label">2</span>
+        <span class="rpm-label">4</span>
+        <span class="rpm-label">6</span>
+        <span class="rpm-label redline">8 x1000 RPM</span>
+      </div>
+    </div>
+
+    <div class="hud-side-controls">
+      <div class="hud-card">
+        <label>DRIVE MODE</label>
+        <div class="drive-modes">
+          <button class="mode-btn" data-mode="comfort">COMFORT</button>
+          <button class="mode-btn active" data-mode="sport">SPORT+</button>
+          <button class="mode-btn" data-mode="track">TRACK</button>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <label>AMBIENT COCKPIT LIGHTING</label>
+        <div class="ambient-btns">
+          <button class="ambient-btn active" data-color="#00f0ff" style="background: #00f0ff;"></button>
+          <button class="ambient-btn" data-color="#d4af37" style="background: #d4af37;"></button>
+          <button class="ambient-btn" data-color="#ff0044" style="background: #ff0044;"></button>
+          <button class="ambient-btn" data-color="#a855f7" style="background: #a855f7;"></button>
+        </div>
+      </div>
+
+      <button id="hud-rev-trigger" class="btn-primary-glass hud-rev-btn">
+        <i class="fa-solid fa-gauge-high"></i> REV ENGINE & SHIFT GEARS
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Scroll Container -->
+  <main class="scroll-container">
+
+    <!-- SECTION 1: HERO -->
+    <section id="hero" class="section hero-section">
+      <div class="hero-content">
+        <div class="badge-pill glass-pill">
+          <span class="pulse-dot"></span> REAL ROAD HYPER-COUPE
+        </div>
+        <h1 class="hero-title">
+          THE ART<br>
+          <span class="text-gradient">OF DRIVING.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Engineered for those who expect more. Experience intelligent performance, sculpted aerodynamics, and real asphalt road presence.
+        </p>
+        <div class="hero-actions">
+          <a href="#configurator" class="btn-hero-primary">
+            <span>EXPLORE MODEL</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+          <button id="hero-360-btn" class="btn-hero-secondary glass-panel">
+            <i class="fa-solid fa-rotate"></i>
+            <span>INTERACTIVE 360°</span>
+          </button>
+          <button id="hero-explode-btn" class="btn-hero-accent glass-panel">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>EXPLODE & RE-JOINT</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Floating Technical Quick Stats Bar -->
+      <div class="hero-spec-bar glass-panel">
+        <div class="spec-item">
+          <span class="spec-label">POWER</span>
+          <span class="spec-value" data-target="650">0</span><span class="spec-unit">HP</span>
+          <span class="spec-sub">Twin-Turbo V8</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">TORQUE</span>
+          <span class="spec-value" data-target="850">0</span><span class="spec-unit">Nm</span>
+          <span class="spec-sub">Instant Thrust</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">0–100 KM/H</span>
+          <span class="spec-value" data-target="3.2" data-decimal="1">0.0</span><span class="spec-unit">s</span>
+          <span class="spec-sub">Launch Control</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">TOP SPEED</span>
+          <span class="spec-value" data-target="330">0</span><span class="spec-unit">km/h</span>
+          <span class="spec-sub">Aerodynamic Limit</span>
+        </div>
+        <div class="spec-divider"></div>
+        <div class="spec-item">
+          <span class="spec-label">RANGE</span>
+          <span class="spec-value" data-target="680">0</span><span class="spec-unit">km</span>
+          <span class="spec-sub">Hybrid Performance</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: DESIGN / SCULPTED FOR MOTION -->
+    <section id="design" class="section design-section">
+      <div class="section-overlay-content">
+        <div class="section-header">
+          <span class="section-tag">AERODYNAMICS & STYLE</span>
+          <h2 class="section-title">SCULPTED FOR MOTION</h2>
+          <p class="section-desc">
+            Every curve and intake on Velora is dynamically computed to direct air flow, maximize downforce, and reduce friction coefficient to 0.21 Cd.
+          </p>
+        </div>
+
+        <!-- Dynamic Hotspots overlay -->
+        <div class="hotspots-container">
+          <div class="hotspot" style="top: 38%; left: 24%;" data-spot="headlights">
+            <div class="hotspot-dot"><i class="fa-solid fa-lightbulb"></i></div>
+            <div class="hotspot-card glass-panel">
+              <h4>MATRIX LED VISION</h4>
+              <p>Adaptive laser beam system with 1.2M micro-mirrors and signature pulse headlights.</p>
+            </div>
+          </div>
+
+          <div class="hotspot" style="top: 48%; left: 45%;" data-spot="chassis">
+            <div class="hotspot-dot"><i class="fa-solid fa-shield"></i></div>
+            <div class="hotspot-card glass-panel">
+              <h4>CARBON MONOCOQUE</h4>
+              <p>Ultra-lightweight aerospace carbon fiber weave providing supreme torsional stiffness.</p>
+            </div>
+          </div>
+
+          <div class="hotspot" style="top: 65%; left: 68%;" data-spot="wheels">
+            <div class="hotspot-dot"><i class="fa-solid fa-circle-dot"></i></div>
+            <div class="hotspot-card glass-panel">
+              <h4>FORGED ALLOY & CARBON CERAMICS</h4>
+              <p>21" staggered forged alloy wheels with 10-piston ceramic composite braking system.</p>
+            </div>
+          </div>
+
+          <div class="hotspot" style="top: 32%; left: 75%;" data-spot="spoiler">
+            <div class="hotspot-dot"><i class="fa-solid fa-wind"></i></div>
+            <div class="hotspot-card glass-panel">
+              <h4>ACTIVE AERO WING</h4>
+              <p>Multi-stage deployment wing that acts as an airbrake under high-speed decelerations.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: DISASSEMBLY / EXPLODED & RE-JOINT VIEW -->
+    <section id="disassembly" class="section disassembly-section">
+      <div class="section-overlay-content">
+        <div class="glass-card disassembly-card">
+          <span class="badge-gold">MODULAR ARCHITECTURE</span>
+          <h2>RE-ENGINEERED FROM WITHIN</h2>
+          <p>
+            Watch the vehicle open, expand its composite body panels, and reveal its powertrain. With our instant re-joint system, transform from base trim into an aggressive aerodynamic track package.
+          </p>
+          <div class="disassembly-controls">
+            <button id="btn-explode" class="btn-glass-action active">
+              <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+              <span>EXPLODE CHASSIS</span>
+            </button>
+            <button id="btn-open-doors" class="btn-glass-action">
+              <i class="fa-solid fa-door-open"></i>
+              <span>OPEN GULLWING DOORS</span>
+            </button>
+            <button id="btn-rejoint" class="btn-glass-action">
+              <i class="fa-solid fa-arrows-to-circle"></i>
+              <span>RE-JOINT & MODIFY</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: PERFORMANCE TUNNEL -->
+    <section id="performance" class="section performance-section">
+      <div class="section-overlay-content">
+        <div class="performance-grid">
+          <div class="perf-card glass-panel">
+            <div class="perf-icon"><i class="fa-solid fa-bolt-lightning"></i></div>
+            <div class="perf-number">V8 TWIN-TURBO</div>
+            <div class="perf-title">ULTRA-FAST POWERTRAIN</div>
+            <p>Direct injection twin-turbo V8 engine delivering instant throttle response.</p>
+          </div>
+          <div class="perf-card glass-panel">
+            <div class="perf-icon"><i class="fa-solid fa-compass"></i></div>
+            <div class="perf-number">TORQUE</div>
+            <div class="perf-title">VECTORING AWD</div>
+            <p>Independent dual motor control calculating millisecond wheel slip adjustments.</p>
+          </div>
+          <div class="perf-card glass-panel">
+            <div class="perf-icon"><i class="fa-solid fa-gauge-high"></i></div>
+            <div class="perf-number">1.15 G</div>
+            <div class="perf-title">CORNERING GRIP</div>
+            <p>Adaptive magnetorheological suspension reacting 1,000 times per second.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: INTERIOR COCKPIT -->
+    <section id="interior" class="section interior-section">
+      <div class="section-overlay-content align-right">
+        <div class="glass-card interior-card">
+          <span class="section-tag">COCKPIT IMMERSION</span>
+          <h2>THE SANCTUARY OF SPEED</h2>
+          <p>
+            Hand-stitched Nappa leather, real aluminum controls, curved OLED HUD display, and active noise suppression create a cockpit focused entirely around the driver.
+          </p>
+          <div class="interior-features">
+            <div class="int-feature"><i class="fa-solid fa-desktop"></i> 32" Curved OLED Display</div>
+            <div class="int-feature"><i class="fa-solid fa-music"></i> 22-Speaker Spatial Audio</div>
+            <div class="int-feature"><i class="fa-solid fa-sliders"></i> Custom Ambient Lighting</div>
+            <div class="int-feature"><i class="fa-solid fa-chair"></i> Ergonomic Sport Seats</div>
+          </div>
+          <button id="btn-enter-cockpit" class="btn-primary-glass">
+            <i class="fa-solid fa-gauge-high"></i> COCKPIT & SPEEDOMETER VIEW
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: MODELS SELECTOR -->
+    <section id="models" class="section models-section">
+      <div class="section-overlay-content">
+        <div class="section-header center">
+          <span class="section-tag">TRIM LEVELS</span>
+          <h2 class="section-title">CHOOSE YOUR EXPERIENCE</h2>
+          <p class="section-desc">Tailored configurations crafted for pure track performance, grand touring comfort, or bespoke luxury.</p>
+        </div>
+
+        <div class="models-grid">
+          <!-- Model Card 1 -->
+          <div class="model-card glass-panel" data-model="sport">
+            <div class="model-badge">SPORT</div>
+            <div class="model-img-wrapper">
+              <div class="model-car-preview sport-preview"></div>
+            </div>
+            <h3 class="model-name">VELORA S</h3>
+            <p class="model-desc">Track-focused agility with lowered suspension & carbon aerodynamic kit.</p>
+            <ul class="model-specs">
+              <li><strong>650 HP</strong> Twin Turbo V8</li>
+              <li><strong>3.2s</strong> 0–100 km/h</li>
+              <li><strong>20"</strong> Forged Alloys</li>
+            </ul>
+            <div class="model-price">$145,000 MSRP</div>
+            <button class="btn-secondary-glass select-model-btn" data-model="sport">SELECT SPORT</button>
+          </div>
+
+          <!-- Model Card 2 -->
+          <div class="model-card glass-panel featured" data-model="gt">
+            <div class="model-badge gold">GRAND TOURING</div>
+            <div class="model-img-wrapper">
+              <div class="model-car-preview gt-preview"></div>
+            </div>
+            <h3 class="model-name">VELORA GT</h3>
+            <p class="model-desc">Long-distance luxury with extended battery range and active noise cancellation.</p>
+            <ul class="model-specs">
+              <li><strong>720 HP</strong> Dual Power</li>
+              <li><strong>2.9s</strong> 0–100 km/h</li>
+              <li><strong>680 km</strong> Range</li>
+            </ul>
+            <div class="model-price">$175,000 MSRP</div>
+            <button class="btn-primary-glass select-model-btn" data-model="gt">SELECT GT TRIM</button>
+          </div>
+
+          <!-- Model Card 3 -->
+          <div class="model-card glass-panel" data-model="lx">
+            <div class="model-badge">HYPER LUXURY</div>
+            <div class="model-img-wrapper">
+              <div class="model-car-preview lx-preview"></div>
+            </div>
+            <h3 class="model-name">VELORA LX</h3>
+            <p class="model-desc">Bespoke luxury featuring champagne exterior trim and executive rear lounge.</p>
+            <ul class="model-specs">
+              <li><strong>850 HP</strong> Tri-Motor AWD</li>
+              <li><strong>2.4s</strong> 0–100 km/h</li>
+              <li><strong>21"</strong> Champagne Rims</li>
+            </ul>
+            <div class="model-price">$220,000 MSRP</div>
+            <button class="btn-secondary-glass select-model-btn" data-model="lx">SELECT LUXURY</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: COLOR & WHEEL CONFIGURATOR -->
+    <section id="configurator" class="section configurator-section">
+      <div class="configurator-panel glass-panel">
+        <div class="config-header">
+          <h3><i class="fa-solid fa-palette"></i> VEHICLE STUDIO CONFIGURATOR</h3>
+          <p>Personalize paint finishes, rim styles, and interactive lighting.</p>
+        </div>
+
+        <div class="config-group">
+          <label class="config-label">EXTERIOR PAINT FINISH</label>
+          <div class="color-options">
+            <button class="color-btn active" data-color="#800c14" data-name="Guard's Crimson Red" style="background: linear-gradient(135deg, #b01521, #57050b);"></button>
+            <button class="color-btn" data-color="#0a0a0c" data-name="Obsidian Black" style="background: linear-gradient(135deg, #111, #000);"></button>
+            <button class="color-btn" data-color="#f0f2f5" data-name="Pearl White" style="background: linear-gradient(135deg, #ffffff, #dcdcdc);"></button>
+            <button class="color-btn" data-color="#0e2340" data-name="Midnight Blue" style="background: linear-gradient(135deg, #163663, #071529);"></button>
+            <button class="color-btn" data-color="#3a3d40" data-name="Graphite Grey" style="background: linear-gradient(135deg, #4d5154, #27292b);"></button>
+            <button class="color-btn" data-color="#b5945b" data-name="Champagne Gold" style="background: linear-gradient(135deg, #d4af37, #7e6320);"></button>
+            <button class="color-btn" data-color="#0a3d2e" data-name="Emerald Green" style="background: linear-gradient(135deg, #115c46, #05241b);"></button>
+          </div>
+          <span id="selected-color-name" class="config-selected-name">Selected: Guard's Crimson Red</span>
+        </div>
+
+        <div class="config-group">
+          <label class="config-label">WHEEL DESIGN & FINISH</label>
+          <div class="wheel-options">
+            <button class="wheel-btn active" data-wheel="diamond">
+              <i class="fa-solid fa-compact-disc"></i> 21" Diamond Cut Alloy
+            </button>
+            <button class="wheel-btn" data-wheel="matte">
+              <i class="fa-solid fa-circle"></i> 21" Matte Stealth Racing
+            </button>
+            <button class="wheel-btn" data-wheel="gold">
+              <i class="fa-solid fa-sun"></i> 21" Satin Gold Spoke
+            </button>
+          </div>
+        </div>
+
+        <div class="config-group">
+          <label class="config-label">ROAD ENVIRONMENT LIGHTING</label>
+          <div class="lighting-options">
+            <button class="light-btn active" data-light="asphalt">
+              <i class="fa-solid fa-road"></i> Night Asphalt Road
+            </button>
+            <button class="light-btn" data-light="neon">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Cyber Highway
+            </button>
+            <button class="light-btn" data-light="sunset">
+              <i class="fa-solid fa-sun"></i> Golden Hour Drive
+            </button>
+          </div>
+        </div>
+
+        <div class="config-actions">
+          <button id="toggle-headlights-btn" class="btn-secondary-glass">
+            <i class="fa-solid fa-lightbulb"></i> TOGGLE HEADLIGHTS
+          </button>
+          <button id="toggle-doors-btn" class="btn-secondary-glass">
+            <i class="fa-solid fa-door-open"></i> TOGGLE DOORS
+          </button>
+          <button class="btn-primary-glass trigger-test-drive">
+            BOOK THIS CONFIGURATION
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer-section glass-panel">
+      <div class="footer-content">
+        <div class="footer-brand">
+          <h2>VELORA</h2>
+          <p>The Pinnacle of Automotive Engineering and Luxury 3D Design.</p>
+        </div>
+        <div class="footer-links">
+          <div class="col">
+            <h4>EXPLORE</h4>
+            <a href="#hero">Velora S</a>
+            <a href="#hero">Velora GT</a>
+            <a href="#hero">Velora LX</a>
+          </div>
+          <div class="col">
+            <h4>TECHNOLOGY</h4>
+            <a href="#performance">Twin Turbo V8</a>
+            <a href="#design">Carbon Monocoque</a>
+            <a href="#interior">Spatial Audio</a>
+          </div>
+          <div class="col">
+            <h4>COMPANY</h4>
+            <a href="#">About Velora</a>
+            <a href="#">Showroom Locator</a>
+            <a href="#">Press & Media</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 VELORA Automotive Corp. All rights reserved. Ultra-Realistic 3D WebGL Showroom.</p>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Interactive Floating 3D Controls Bar (Bottom Center) -->
+  <div id="controls-bar" class="controls-bar glass-panel">
+    <button id="ctrl-rotate" class="ctrl-btn active" title="360 Rotation Mode">
+      <i class="fa-solid fa-rotate"></i>
+      <span>360° ROTATE</span>
+    </button>
+    <button id="ctrl-explode" class="ctrl-btn" title="Explode Chassis Parts">
+      <i class="fa-solid fa-cubes"></i>
+      <span>EXPLODE</span>
+    </button>
+    <button id="ctrl-lights" class="ctrl-btn" title="Headlight Illumination">
+      <i class="fa-solid fa-lightbulb"></i>
+      <span>LIGHTS</span>
+    </button>
+    <button id="ctrl-doors" class="ctrl-btn" title="Open / Close Doors">
+      <i class="fa-solid fa-door-open"></i>
+      <span>DOORS</span>
+    </button>
+    <button id="ctrl-reset" class="ctrl-btn" title="Reset View">
+      <i class="fa-solid fa-arrow-rotate-left"></i>
+      <span>RESET</span>
+    </button>
+  </div>
+
+  <!-- Test Drive Modal (Glassmorphism UI) -->
+  <div id="test-drive-modal" class="modal-overlay">
+    <div class="modal-card glass-panel">
+      <button id="close-modal-btn" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      
+      <div class="modal-header">
+        <span class="badge-gold">EXECUTIVE RESERVATION</span>
+        <h2>BOOK YOUR VIP ROAD TEST DRIVE</h2>
+        <p>Select your preferred model, date, and luxury showroom location.</p>
+      </div>
+
+      <form id="test-drive-form" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>FIRST NAME</label>
+            <input type="text" required placeholder="e.g. Alexander" class="glass-input">
+          </div>
+          <div class="form-group">
+            <label>LAST NAME</label>
+            <input type="text" required placeholder="e.g. Vance" class="glass-input">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>EMAIL ADDRESS</label>
+            <input type="email" required placeholder="alexander@luxury.com" class="glass-input">
+          </div>
+          <div class="form-group">
+            <label>PHONE NUMBER</label>
+            <input type="tel" required placeholder="+1 (555) 019-2831" class="glass-input">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>SELECT MODEL</label>
+            <select class="glass-input glass-select">
+              <option value="gt">Velora GT (Grand Touring - 720 HP)</option>
+              <option value="sport">Velora S (Sport - 650 HP)</option>
+              <option value="lx">Velora LX (Hyper Luxury - 850 HP)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>PREFERRED DATE</label>
+            <input type="date" required class="glass-input">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>SHOWROOM LOCATION</label>
+          <select class="glass-input glass-select">
+            <option value="ny">Manhattan Flagship Studio, New York</option>
+            <option value="la">Beverly Hills Showroom, Los Angeles</option>
+            <option value="london">Mayfair Gallery, London</option>
+            <option value="dubai">Downtown Flagship, Dubai</option>
+            <option value="tokyo">Ginza Luxury Lounge, Tokyo</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary-glass form-submit-btn">
+          <span>CONFIRM ROAD TEST DRIVE</span>
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </form>
+
+      <div id="modal-success-msg" class="modal-success hidden">
+        <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+        <h3>RESERVATION CONFIRMED</h3>
+        <p>Thank you. A VIP Velora Concierge will reach out within 2 hours to confirm your private real road test drive session.</p>
+        <button id="close-success-btn" class="btn-primary-glass">CLOSE SHOWROOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom JavaScript File -->
+  <script src="app.js"></script>
+
+</body>
+</html>
